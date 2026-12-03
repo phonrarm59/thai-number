@@ -114,6 +114,35 @@ body {
     margin: auto;
 }
 
+/* จอกว้าง: การ์ดอัปโหลด (ซ้าย) กับผลการตรวจจับ (ขวา) อยู่ข้างกัน */
+@media (min-width: 1000px) {
+    .container {
+        max-width: 1320px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 26px;
+        align-items: start;
+    }
+
+    .container > header {
+        grid-column: 1 / -1;
+    }
+
+    /* การ์ดอัปโหลดค้างอยู่บนจอขณะเลื่อนดูผลด้านขวา */
+    .container > .upload-card {
+        position: sticky;
+        top: 24px;
+    }
+
+    /* ยังไม่มีผล: ให้การ์ดอัปโหลดอยู่ตรงกลางเหมือนเดิม */
+    .container:has(#resultSection.hidden) > .upload-card {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: 100%;
+        max-width: 760px;
+    }
+}
+
 header {
     text-align: center;
     margin-bottom: 36px;
@@ -475,6 +504,28 @@ select:focus-visible {
     max-width: 300px;
     margin: 0 auto;
     filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+}
+
+/* ฉากไม้กั้น 3D (gate3d.js) — ถ้าโหลดสำเร็จจะซ่อน SVG */
+.gate3d {
+    width: 100%;
+    height: 320px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.gate3d canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.gate-visual.is-3d svg {
+    display: none;
+}
+
+@media (max-width: 520px) {
+    .gate3d { height: 240px; }
 }
 
 .gate-arm {
@@ -895,8 +946,8 @@ body.is-scanning #analyzeBtn {
     position: relative;
 }
 
-.result-card.scanning .result-image::before,
-.result-card.scanning .result-image::after {
+.result-card.scanning .pc-screen::before,
+.result-card.scanning .pc-screen::after {
     content: "";
     position: absolute;
     left: 0;
@@ -905,7 +956,7 @@ body.is-scanning #analyzeBtn {
 }
 
 /* ตารางกริด */
-.result-card.scanning .result-image::before {
+.result-card.scanning .pc-screen::before {
     top: 0;
     bottom: 0;
     border-radius: var(--radius-md);
@@ -917,7 +968,7 @@ body.is-scanning #analyzeBtn {
 }
 
 /* เส้นเลเซอร์ */
-.result-card.scanning .result-image::after {
+.result-card.scanning .pc-screen::after {
     top: 0;
     height: 3px;
     background: #22d3ee;
@@ -1075,4 +1126,419 @@ body.is-scanning #analyzeBtn {
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+
+/* =========================================================
+   รูปภาพแบบ 3D + คอมพิวเตอร์ 3D (photo3d.js)
+   ========================================================= */
+
+/* ---------- การ์ดรูปตัวอย่าง ---------- */
+.photo3d {
+    display: inline-block;
+    max-width: 100%;
+    margin: 14px auto 6px;
+    perspective: 900px;
+}
+
+.photo3d-card {
+    position: relative;
+    border-radius: 14px;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.25s ease-out;
+    will-change: transform;
+}
+
+.photo3d #previewImage {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 300px;
+    margin: 0;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    /* ความหนาของการ์ด + เงาลอย */
+    box-shadow:
+        1px 1px 0 rgba(235, 225, 255, 0.55),
+        2px 2px 0 rgba(200, 185, 235, 0.5),
+        3px 3px 0 rgba(165, 145, 210, 0.45),
+        4px 4px 0 rgba(130, 110, 185, 0.4),
+        5px 5px 0 rgba(95, 75, 155, 0.35),
+        6px 6px 0 rgba(65, 45, 120, 0.3),
+        0 28px 45px rgba(0, 0, 0, 0.55),
+        0 0 45px rgba(168, 85, 247, 0.3);
+}
+
+.upload-area .photo3d-glare {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border-radius: 14px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at var(--gx, 30%) var(--gy, 20%), rgba(255, 255, 255, 0.38), transparent 45%),
+        linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.14) 50%, transparent 62%);
+    mix-blend-mode: screen;
+    transform: translateZ(1px);
+}
+
+/* แถบอัปโหลด */
+.photo3d-upload {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    border-radius: 14px;
+    background: rgba(10, 6, 25, 0.55);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    transform: translateZ(30px);
+}
+
+.photo3d.uploading .photo3d-upload {
+    opacity: 1;
+}
+
+.photo3d-bar {
+    width: 70%;
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.18);
+    overflow: hidden;
+}
+
+.upload-area .photo3d-bar span {
+    display: block;
+    margin: 0;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #ff3d6e, #a855f7, #22d3ee);
+    box-shadow: 0 0 12px #a855f7;
+}
+
+.photo3d-upload small {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.upload-area .photo3d-done {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: rgba(34, 197, 94, 0.9);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateZ(40px) scale(0.6);
+    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.5);
+}
+
+.photo3d.uploaded .photo3d-done {
+    animation: doneBadge 2.2s ease forwards;
+}
+
+@keyframes doneBadge {
+    0%   { opacity: 0; transform: translateZ(40px) scale(0.6); }
+    15%  { opacity: 1; transform: translateZ(40px) scale(1.1); }
+    25%  { transform: translateZ(40px) scale(1); }
+    80%  { opacity: 1; transform: translateZ(40px) scale(1); }
+    100% { opacity: 0; transform: translateZ(40px) scale(1); }
+}
+
+/* รูปลอยเข้ามาจากด้านหลัง */
+.photo3d.uploading .photo3d-card {
+    animation: flyInDepth 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes flyInDepth {
+    from { transform: translateZ(-500px) rotateX(55deg) rotateZ(-8deg); opacity: 0; filter: blur(6px); }
+    60%  { opacity: 1; filter: blur(0); }
+    to   { transform: rotateX(0deg) rotateY(0deg); }
+}
+
+/* ---------- คอมพิวเตอร์ 3D ---------- */
+.pc3d {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 26px;
+    perspective: 1100px;
+}
+
+.pc-rig {
+    position: relative;
+    width: min(100%, 480px);
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 6deg)) rotateY(var(--ry, -14deg));
+    transition: transform 0.3s ease-out;
+}
+
+.pc-monitor {
+    --d: 22px; /* ความหนาจอ */
+    position: relative;
+    padding: 12px 12px 0;
+    border-radius: 16px;
+    transform-style: preserve-3d;
+    background: linear-gradient(160deg, #3d4250, #1b1e26 55%, #121419);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.pc-face {
+    position: absolute;
+    display: block;
+    pointer-events: none;
+    background: linear-gradient(#2a2e38, #0f1116);
+}
+
+.pc-back {
+    inset: 0;
+    border-radius: 16px;
+    transform: translateZ(calc(var(--d) * -1));
+    background: linear-gradient(160deg, #2b2f3a, #0c0e13);
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+}
+
+.pc-edge-l,
+.pc-edge-r {
+    top: 10px;
+    bottom: 10px;
+    width: var(--d);
+}
+
+.pc-edge-l { left: 0;  transform-origin: left center;  transform: rotateY(90deg); }
+.pc-edge-r { right: 0; transform-origin: right center; transform: rotateY(-90deg); background: linear-gradient(90deg, #14161c, #343946); }
+
+.pc-edge-t,
+.pc-edge-b {
+    left: 10px;
+    right: 10px;
+    height: var(--d);
+}
+
+.pc-edge-t { top: 0;    transform-origin: center top;    transform: rotateX(-90deg); background: #3a3f4c; }
+.pc-edge-b { bottom: 0; transform-origin: center bottom; transform: rotateX(90deg);  background: #0e1014; }
+
+.pc-screen {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 8px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #0e1830, #03050a 75%);
+    box-shadow:
+        inset 0 0 0 2px #000,
+        0 0 30px rgba(34, 211, 238, 0.18);
+    transform: translateZ(1px);
+}
+
+.pc-screen img,
+.result-image .pc-screen img[src] {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.result-image .pc-screen img[src] {
+    display: block !important;
+}
+
+/* แสงสะท้อนกระจก + เส้นสแกนจอ */
+.pc-glass {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.14), transparent 35%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
+}
+
+/* HUD มุมจอ */
+.pc-hud {
+    position: absolute;
+    inset: 10px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.pc-hud .c {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #22d3ee;
+    opacity: 0.8;
+    filter: drop-shadow(0 0 4px #22d3ee);
+}
+
+.pc-hud .tl { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.pc-hud .tr { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.pc-hud .bl { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.pc-hud .br { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+
+.pc-label {
+    position: absolute;
+    top: 3px;
+    left: 26px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.5);
+    color: #22d3ee;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 6px #22d3ee;
+}
+
+.pc-label::before { content: "● ONLINE"; }
+.result-card.scanning .pc-label::before { content: "◉ AI ANALYZING..."; }
+.result-card .pc3d.receiving .pc-label::before { content: "⇣ RECEIVING DATA..."; }
+
+.result-card.scanning .pc-hud .c {
+    animation: hudPulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes hudPulse {
+    to { transform: scale(1.25); opacity: 1; }
+}
+
+/* กำลังรับข้อมูล: จอมีคลื่นสัญญาณ */
+.pc3d.receiving #resultImage {
+    opacity: 0;
+}
+
+.pc3d.receiving .pc-screen {
+    background:
+        repeating-linear-gradient(180deg, rgba(34, 211, 238, 0.1) 0 2px, transparent 2px 6px),
+        radial-gradient(ellipse at center, #0e1830, #03050a 75%);
+    animation: rxScroll 0.5s linear infinite;
+}
+
+@keyframes rxScroll {
+    to { background-position: 0 12px, 0 0; }
+}
+
+/* รูปมาถึงจอ: แฟลช + กวาดภาพจากบนลงล่าง */
+.pc3d.received #resultImage {
+    animation: screenReveal 0.75s ease-out;
+}
+
+.pc3d.received .pc-glass {
+    animation: screenFlash 0.7s ease-out;
+}
+
+@keyframes screenReveal {
+    from { clip-path: inset(0 0 100% 0); filter: brightness(2.5) saturate(0); }
+    60%  { filter: brightness(1.4) saturate(0.8); }
+    to   { clip-path: inset(0 0 0 0); filter: none; }
+}
+
+@keyframes screenFlash {
+    from { background-color: rgba(200, 240, 255, 0.7); }
+    to   { background-color: transparent; }
+}
+
+/* ขอบล่างจอ + ไฟ LED */
+.pc-chin {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+}
+
+.pc-led {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2ee66b;
+    box-shadow: 0 0 8px #2ee66b;
+}
+
+.result-card.scanning .pc-led,
+.pc3d.receiving .pc-led {
+    background: #22d3ee;
+    box-shadow: 0 0 10px #22d3ee;
+    animation: ledBlink 0.35s steps(2) infinite;
+}
+
+@keyframes ledBlink {
+    50% { opacity: 0.2; }
+}
+
+/* ขาตั้งจอ */
+.pc-neck {
+    width: 70px;
+    height: 46px;
+    margin: 0 auto;
+    background: linear-gradient(90deg, #1a1d24, #3d4250 45%, #1a1d24);
+    clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+    transform: translateZ(-12px);
+}
+
+.pc-base {
+    width: 210px;
+    height: 64px;
+    margin: -30px auto 0;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, #4a505e, #1a1d24 70%);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+    transform: translateZ(-12px) rotateX(78deg);
+}
+
+/* ---------- รูปที่กำลังบินเข้าคอม + เศษข้อมูล ---------- */
+.fly-ghost {
+    position: fixed;
+    z-index: 9999;
+    margin: 0;
+    object-fit: contain;
+    border-radius: 14px;
+    pointer-events: none;
+    transform-origin: 0 0;
+    box-shadow:
+        0 30px 60px rgba(0, 0, 0, 0.6),
+        0 0 40px rgba(34, 211, 238, 0.55);
+    will-change: transform, opacity;
+}
+
+.data-bit {
+    position: fixed;
+    z-index: 9998;
+    pointer-events: none;
+    color: #22d3ee;
+    font: 600 13px/1 Consolas, monospace;
+    text-shadow: 0 0 8px #22d3ee;
+    animation: bitFade 0.8s ease-out forwards;
+}
+
+@keyframes bitFade {
+    to { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.5); }
+}
+
+@media (max-width: 520px) {
+    .pc-base { width: 150px; }
+    .pc-label { font-size: 9px; }
 }

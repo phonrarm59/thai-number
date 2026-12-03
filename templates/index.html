@@ -90,7 +90,18 @@
 
           <div id="previewContainer" style="display: none;">
             <p>ภาพที่เลือก</p>
-            <img id="previewImage" alt="ภาพทะเบียนรถที่เลือก" />
+            <!-- การ์ดรูปแบบ 3D + แถบอัปโหลด (photo3d.js) -->
+            <div class="photo3d" id="photo3d">
+              <div class="photo3d-card">
+                <img id="previewImage" alt="ภาพทะเบียนรถที่เลือก" />
+                <span class="photo3d-glare" aria-hidden="true"></span>
+                <div class="photo3d-upload" aria-live="polite">
+                  <div class="photo3d-bar"><span id="uploadBar"></span></div>
+                  <small id="uploadText">กำลังอัปโหลด 0%</small>
+                </div>
+                <span class="photo3d-done">✓ อัปโหลดสำเร็จ</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -101,7 +112,29 @@
         <h2>ผลการตรวจจับ</h2>
 
         <div class="result-image">
-          <img id="resultImage" alt="ภาพรถยนต์ที่อัปโหลด" />
+          <!-- คอมพิวเตอร์ 3D: รูปจะบินเข้าจอเมื่อกดตรวจสอบ (photo3d.js) -->
+          <div class="pc3d" id="pc3d">
+            <div class="pc-rig">
+              <div class="pc-monitor">
+                <span class="pc-face pc-back"></span>
+                <span class="pc-face pc-edge-l"></span>
+                <span class="pc-face pc-edge-r"></span>
+                <span class="pc-face pc-edge-t"></span>
+                <span class="pc-face pc-edge-b"></span>
+                <div class="pc-screen">
+                  <img id="resultImage" alt="ภาพรถยนต์ที่อัปโหลด" />
+                  <div class="pc-hud" aria-hidden="true">
+                    <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+                    <span class="pc-label"></span>
+                  </div>
+                  <span class="pc-glass" aria-hidden="true"></span>
+                </div>
+                <div class="pc-chin"><span class="pc-led"></span>AI · LPR</div>
+              </div>
+              <div class="pc-neck"></div>
+              <div class="pc-base"></div>
+            </div>
+          </div>
         </div>
 
         <div class="plate-result">
@@ -161,5 +194,7 @@
 
     <script src="{{ url_for('static', filename='js/script.js') }}"></script>
     <script src="{{ url_for('static', filename='js/effects.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/photo3d.js') }}"></script>
+    <script type="module" src="{{ url_for('static', filename='js/gate3d.js') }}"></script>
   </body>
 </html>
