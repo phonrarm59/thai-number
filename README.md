@@ -14,12 +14,40 @@
 
 </div>
 
-<!--
-  ภาพหน้าจอ: บันทึกรูปไว้ที่ docs/screenshot.png แล้วลบบรรทัดคอมเมนต์นี้ออก
-  <p align="center"><img src="docs/screenshot.png" alt="หน้าจอระบบ" width="900"></p>
--->
+<p align="center">
+  <img src="docs/02-registered.png" alt="ผลการตรวจจับ: พบทะเบียนในฐานข้อมูล ไม้กั้นเปิดอัตโนมัติ" width="900">
+</p>
 
 ---
+
+## 📸 ภาพตัวอย่าง
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/01-upload.png" alt="หน้าอัปโหลดรูปรถ"><br>
+      <b>1. อัปโหลดรูปรถ</b><br>
+      <sub>คลิกเลือกหรือลากรูปมาวาง ดีไซน์ Liquid Glass</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/02-registered.png" alt="พบทะเบียนในฐานข้อมูล"><br>
+      <b>2. พบทะเบียนในฐานข้อมูล</b><br>
+      <sub>รูปบินเข้าจอคอม 3D แล้ว AI อ่านเลขทะเบียน จากนั้นไม้กั้นเปิดให้รถวิ่งเข้าหมู่บ้าน</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/03-not-registered.png" alt="ไม่พบทะเบียนในฐานข้อมูล"><br>
+      <b>3. ไม่พบทะเบียน</b><br>
+      <sub>ไม้กั้นปิด รถจอดรอ กดเพิ่มทะเบียนหรือเปิดไม้กั้นเองได้</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/04-register-form.png" alt="ฟอร์มลงทะเบียนรถใหม่"><br>
+      <b>4. ลงทะเบียนรถใหม่</b><br>
+      <sub>กรอกจังหวัด ประเภทรถ และเจ้าของ แล้วบันทึกลง Google Sheets</sub>
+    </td>
+  </tr>
+</table>
 
 ## ✨ ฟีเจอร์
 
@@ -107,6 +135,7 @@ thai-number/
 ├── app.py                 # Flask server + AI FOR THAI + Google Sheets
 ├── requirements.txt
 ├── .env.example           # ตัวอย่างการตั้งค่า
+├── docs/                  # ภาพหน้าจอสำหรับ README
 ├── templates/
 │   └── index.html
 └── static/
